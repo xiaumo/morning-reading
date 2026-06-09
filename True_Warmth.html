@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>True Warmth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   CSS CUSTOM PROPERTIES (WARM & COZY THEME)
+   =========================================== */
+:root {
+    --bg-deep: #1a0f0a;
+    --bg-warm: #2c1810;
+    --accent-warm: #c8956e;
+    --gold: #d4a574;
+    --gold-light: #e8c9a8;
+    --cream: #f5e6d3;
+    --muted: #8a7a6a;
+    --font-display: 'Playfair Display', serif;
+    --font-ui: 'Inter', sans-serif;
+    --transition-slow: 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ===========================================
+   VIEWPORT BASE STYLES (MANDATORY)
+   =========================================== */
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg-deep);
+}
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--bg-deep);
+}
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--bg-warm);
+}
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+img, video, canvas, svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+@media print {
+    html, body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* ===========================================
+   WARM & COZY THEME: TRANSITIONS
+   =========================================== */
+.slide {
+    transition: opacity var(--transition-slow), visibility 0s 0.8s;
+}
+.slide.active {
+    transition: opacity var(--transition-slow), visibility 0s 0s;
+}
+
+/* ===========================================
+   WARM & COZY THEME: VIGNETTE OVERLAY
+   =========================================== */
+.slide::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(26, 15, 10, 0.4) 100%);
+    z-index: 1;
+}
+
+/* ===========================================
+   WARM & COZY THEME: NAVIGATION
+   =========================================== */
+.slide-counter {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: rgba(26, 15, 10, 0.6);
+    padding: 8px 20px;
+    border-radius: 20px;
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(200, 149, 110, 0.15);
+    user-select: none;
+}
+.slide-counter span {
+    color: var(--gold-light);
+}
+
+.nav-arrow {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 100;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid rgba(200, 149, 110, 0.25);
+    background: rgba(26, 15, 10, 0.5);
+    color: var(--gold-light);
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(4px);
+    user-select: none;
+}
+.nav-arrow:hover {
+    background: rgba(200, 149, 110, 0.2);
+    border-color: rgba(200, 149, 110, 0.5);
+    color: var(--cream);
+}
+.nav-arrow.prev { left: 24px; }
+.nav-arrow.next { right: 24px; }
+.nav-arrow:disabled {
+    opacity: 0.2;
+    cursor: default;
+    pointer-events: none;
+}
+
+/* ===========================================
+   PROGRESS BAR
+   =========================================== */
+.progress-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    z-index: 100;
+    background: linear-gradient(90deg, var(--accent-warm), var(--gold));
+    transition: width var(--transition-slow);
+    border-radius: 0 2px 2px 0;
+}
+
+/* ===========================================
+   INLINE EDITING
+   =========================================== */
+.edit-hotzone {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 80px;
+    height: 80px;
+    z-index: 10000;
+    cursor: pointer;
+}
+.edit-toggle {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 10001;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    background: rgba(26, 15, 10, 0.8);
+    border: 1px solid rgba(200, 149, 110, 0.3);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--cream);
+    backdrop-filter: blur(8px);
+}
+.edit-toggle.show,
+.edit-toggle.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+.edit-toggle:hover {
+    background: rgba(200, 149, 110, 0.2);
+    border-color: rgba(200, 149, 110, 0.6);
+}
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+    <main class="deck-stage" id="deckStage">
+        <section class="slide active" style="background-image: url('assets/slide1_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide2_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide3_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide4_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide5_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide6_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide7_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide8_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide9_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide10_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide11_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide12_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide13_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide14_img1.png');"></section>
+        <section class="slide" style="background-image: url('assets/slide15_img1.png');"></section>
+    </main>
+</div>
+
+<!-- Navigation -->
+<button class="nav-arrow prev" id="prevBtn" aria-label="Previous slide">&lsaquo;</button>
+<button class="nav-arrow next" id="nextBtn" aria-label="Next slide">&rsaquo;</button>
+
+<div class="slide-counter" id="slideCounter"><span id="currentNum">1</span> / 15</div>
+<div class="progress-bar" id="progressBar" style="width: 6.67%;"></div>
+
+<!-- Inline Editing -->
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle">&#9998; Edit</button>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.totalSlides = this.slides.length;
+        this.currentSlide = 0;
+        this.stage = document.getElementById('deckStage');
+        this.isTransitioning = false;
+
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.setupWheelNav();
+        this.setupButtonNav();
+        this.setupInlineEditor();
+        this.showSlide(0);
+    }
+
+    setupStageScale() {
+        const scale = () => {
+            const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * factor) / 2;
+            const y = (window.innerHeight - 1080 * factor) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+                e.preventDefault();
+                this.next();
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                this.prev();
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                this.goTo(0);
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                this.goTo(this.totalSlides - 1);
+            }
+        });
+    }
+
+    setupTouchNav() {
+        let startX = 0;
+        let startY = 0;
+        const viewport = document.querySelector('.deck-viewport');
+
+        viewport.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            startX = touch.clientX;
+            startY = touch.clientY;
+        }, { passive: true });
+
+        viewport.addEventListener('touchend', (e) => {
+            const touch = e.changedTouches[0];
+            const diffX = touch.clientX - startX;
+            const diffY = touch.clientY - startY;
+
+            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+                if (diffX < 0) this.next();
+                else this.prev();
+            }
+        }, { passive: true });
+    }
+
+    setupWheelNav() {
+        let throttle = false;
+        document.querySelector('.deck-viewport').addEventListener('wheel', (e) => {
+            if (throttle || this.isTransitioning) return;
+            throttle = true;
+            setTimeout(() => throttle = false, 800);
+
+            if (e.deltaY > 0) this.next();
+            else this.prev();
+        }, { passive: true });
+    }
+
+    setupButtonNav() {
+        document.getElementById('prevBtn').addEventListener('click', () => this.prev());
+        document.getElementById('nextBtn').addEventListener('click', () => this.next());
+    }
+
+    next() {
+        if (this.currentSlide < this.totalSlides - 1 && !this.isTransitioning) {
+            this.goTo(this.currentSlide + 1);
+        }
+    }
+
+    prev() {
+        if (this.currentSlide > 0 && !this.isTransitioning) {
+            this.goTo(this.currentSlide - 1);
+        }
+    }
+
+    goTo(index) {
+        if (this.isTransitioning) return;
+        this.isTransitioning = true;
+        this.currentSlide = index;
+
+        this.slides.forEach((slide, i) => {
+            slide.classList.toggle('active', i === this.currentSlide);
+            slide.classList.toggle('visible', i === this.currentSlide);
+        });
+
+        document.getElementById('currentNum').textContent = this.currentSlide + 1;
+        document.getElementById('prevBtn').disabled = this.currentSlide === 0;
+        document.getElementById('nextBtn').disabled = this.currentSlide === this.totalSlides - 1;
+
+        const progress = ((this.currentSlide + 1) / this.totalSlides) * 100;
+        document.getElementById('progressBar').style.width = progress + '%';
+
+        setTimeout(() => { this.isTransitioning = false; }, 900);
+    }
+
+    showSlide(index) {
+        this.goTo(index);
+    }
+
+    setupInlineEditor() {
+        const hotzone = document.getElementById('editHotzone');
+        const editToggle = document.getElementById('editToggle');
+        let hideTimeout = null;
+        let isEditMode = false;
+
+        const showToggle = () => {
+            clearTimeout(hideTimeout);
+            editToggle.classList.add('show');
+        };
+
+        const hideToggle = () => {
+            if (isEditMode) return;
+            hideTimeout = setTimeout(() => {
+                editToggle.classList.remove('show');
+            }, 400);
+        };
+
+        hotzone.addEventListener('mouseenter', showToggle);
+        hotzone.addEventListener('mouseleave', hideToggle);
+        editToggle.addEventListener('mouseenter', showToggle);
+        editToggle.addEventListener('mouseleave', hideToggle);
+
+        hotzone.addEventListener('click', () => {
+            isEditMode = !isEditMode;
+            editToggle.classList.toggle('active', isEditMode);
+            document.body.classList.toggle('edit-mode', isEditMode);
+            editToggle.textContent = isEditMode ? '&#9998; Save' : '&#9998; Edit';
+            if (isEditMode) {
+                this.makeEditable();
+            }
+        });
+
+        editToggle.addEventListener('click', () => {
+            hotzone.click();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === 'e' || e.key === 'E') && document.activeElement && !document.activeElement.getAttribute('contenteditable')) {
+                hotzone.click();
+            }
+        });
+    }
+
+    makeEditable() {
+        const editable = document.querySelectorAll('.edit-mode .slide.active [contenteditable]');
+        if (editable.length === 0) {
+            const texts = this.slides[this.currentSlide].querySelectorAll('h1, h2, h3, p, li, span, .editable');
+            texts.forEach(el => {
+                el.setAttribute('contenteditable', 'true');
+                el.style.outline = '2px dashed rgba(200, 149, 110, 0.5)';
+                el.style.outlineOffset = '2px';
+                el.style.borderRadius = '2px';
+            });
+        }
+    }
+}
+
+new SlidePresentation();
+</script>
+</body>
+</html>
